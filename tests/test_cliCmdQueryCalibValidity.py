@@ -117,14 +117,15 @@ class QueryCalibValidityScriptTest(unittest.TestCase):
 
     def testQuery(self):
         (table,) = queryCalibValidity(self.root, glob=(), collections=("chain",))
-        self.assertEqual(list(table["detector"]), [2, 2, 3])
-        self.assertEqual(list(table["run"]), ["imported_g", "imported_r", "imported_g"])
+        self.assertEqual(list(table["run"]), ["imported_g", "imported_g", "imported_r"])
+        self.assertEqual(list(table["detector"]), [2, 3, 2])
         self.assertEqual(
-            list(table["begin"]),
-            ["2020-01-01T01:00:00.000000", "2020-01-01T02:00:00.000000", "2020-01-01T01:00:00.000000"],
-        )
-        self.assertEqual(
-            list(table["end"]), ["2020-01-01T02:00:00.000000", "inf", "2020-01-01T02:00:00.000000"]
+            list(table["timespan (TAI)"]),
+            [
+                "[2020-01-01T01:00:00, 2020-01-01T02:00:00)",
+                "[2020-01-01T01:00:00, 2020-01-01T02:00:00)",
+                "[2020-01-01T02:00:00, ∞)",
+            ],
         )
 
     def testWindow(self):

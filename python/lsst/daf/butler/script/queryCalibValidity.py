@@ -28,7 +28,6 @@ from __future__ import annotations
 
 __all__ = ("queryCalibValidity",)
 
-import math
 from collections.abc import Iterable
 
 from astropy.table import Table
@@ -74,7 +73,8 @@ def queryCalibValidity(
     Returns
     -------
     tables : `list` [`astropy.table.Table`]
-        One table per dataset type, sorted by data ID and validity start.
+        One table per dataset type, laid out like ``butler query-datasets``
+        with ``collection`` and ``timespan (TAI)`` columns added.
     """
     window = None
     if begin_date is not None or end_date is not None:
@@ -108,27 +108,24 @@ def queryCalibValidity(
                     dataset_fields={name: {"dataset_id", "run", "collection", "timespan"}},
                     find_first=False,
                 )
-                found_rows = [
-                    (data_id, refs[0], row[f"{name}.timespan"], row[f"{name}.collection"])
-                    for data_id, refs, row in results.iter_tuples(dataset_type)
+                rows = [
+                    (refs[0], row[f"{name}.collection"], row[f"{name}.timespan"])
+                    for _, refs, row in results.with_dimension_records().iter_tuples(dataset_type)
                 ]
-            if not found_rows:
+            if not rows:
                 continue
-            found_rows.sort(key=lambda r: (r[0], -math.inf if r[2].begin is None else r[2].begin.mjd))
-            tables.append(
-                Table(
-                    rows=[
-                        {
-                            "type": name,
-                            **data_id.required,
-                            "begin": "-inf" if timespan.begin is None else timespan.begin.isot,
-                            "end": "inf" if timespan.end is None else timespan.end.isot,
-                            "run": ref.run,
-                            "collection": collection,
-                            **({"URI": str(butler.getURI(ref))} if show_uri else {}),
-                        }
-                        for data_id, ref, timespan, collection in found_rows
-                    ]
-                )
-            )
+            keys = list(dataset_type.dimensions.data_coordinate_keys)
+            columns = {
+                "type": [name] * len(rows),
+                "run": [ref.run for ref, _, _ in rows],
+                "id": [str(ref.id) for ref, _, _ in rows],
+                **{key: [ref.dataId[key] for ref, _, _ in rows] for key in keys},
+                "collection": [collection for _, collection, _ in rows],
+                "timespan (TAI)": [str(timespan) for _, _, timespan in rows],
+            }
+            if show_uri:
+                columns["URI"] = [str(butler.getURI(ref)) for ref, _, _ in rows]
+            table = Table(columns)
+            table.sort(["type", "run", *keys, "collection", "timespan (TAI)"])
+            tables.append(table)
         return tables
