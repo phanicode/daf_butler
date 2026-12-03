@@ -36,6 +36,7 @@ from .createRepo import createRepo
 from .exportCalibs import exportCalibs
 from .ingest_files import ingest_files
 from .ingest_zip import ingest_zip
+from .queryCalibValidity import queryCalibValidity
 from .queryCollections import queryCollections
 from .queryDataIds import queryDataIds
 from .queryDatasets import QueryDatasets
