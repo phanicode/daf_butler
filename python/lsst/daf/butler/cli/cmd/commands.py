@@ -453,6 +453,43 @@ def query_collections(*args: Any, **kwargs: Any) -> None:
         table.pprint_all(align="<")
 
 
+@click.command(cls=ButlerCommand, short_help="Show the validity ranges of calibrations.")
+@repo_argument(required=True)
+@glob_argument(
+    help="GLOB is one or more glob-style expressions that fully or partially identify the "
+    "dataset types to return. If not provided, all dataset types in the calibration collections "
+    "are returned."
+)
+@collections_option(
+    required=True,
+    help="One or more expressions that identify the collections to search. CHAINED collections "
+    "are flattened and only CALIBRATION collections are searched.",
+)
+@click.option(
+    "--begin-date",
+    help="Only return validity ranges that overlap a window starting at this ISO-8601 datetime (TAI).",
+)
+@click.option(
+    "--end-date",
+    help="Only return validity ranges that overlap a window ending at this ISO-8601 datetime (TAI).",
+)
+@click.option("--show-uri", is_flag=True, help="Show the dataset URI in a URI column.")
+@options_file_option()
+def query_calib_validity(**kwargs: Any) -> None:
+    """Get the validity ranges of certified calibrations.
+
+    Validity ranges are half-open, [begin, end), in TAI.
+    """
+    tables = script.queryCalibValidity(**kwargs)
+    if not tables:
+        print("No results. Try --help for more information.")
+        return
+    for table in tables:
+        print("")
+        table.pprint_all()
+    print("")
+
+
 @click.command(cls=ButlerCommand)
 @repo_argument(required=True)
 @glob_argument(
